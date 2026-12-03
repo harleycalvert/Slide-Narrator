@@ -950,13 +950,13 @@ $grp.Controls.Add($rbVideo)
 
 $lblRes = New-Object System.Windows.Forms.Label
 $lblRes.Text = "Resolution:"
-$lblRes.Location = New-Object System.Drawing.Point(330, 57)
+$lblRes.Location = New-Object System.Drawing.Point(330, 92)
 $lblRes.AutoSize = $true
 $grp.Controls.Add($lblRes)
 
 $resBox = New-Object System.Windows.Forms.ComboBox
 $resBox.DropDownStyle = "DropDownList"
-$resBox.Location = New-Object System.Drawing.Point(420, 53)
+$resBox.Location = New-Object System.Drawing.Point(420, 88)
 $resBox.Size = New-Object System.Drawing.Size(150, 28)
 $resBox.Enabled = $false
 $grp.Controls.Add($resBox)
@@ -1033,7 +1033,7 @@ function Get-AutoVideos([bool]$fast, [int]$fps, [int]$decks) {
 }
 
 $lblPar = New-Object System.Windows.Forms.Label
-$lblPar.Text = "Slides at once:"
+$lblPar.Text = "Audio at once:"
 $lblPar.Location = New-Object System.Drawing.Point(330, 27)
 $lblPar.AutoSize = $true
 $grp.Controls.Add($lblPar)
@@ -1067,19 +1067,19 @@ $grp.Controls.Add($methodBox)
 
 $lblVidPar = New-Object System.Windows.Forms.Label
 $lblVidPar.Text = "Videos at once:"
-$lblVidPar.Location = New-Object System.Drawing.Point(330, 92)
+$lblVidPar.Location = New-Object System.Drawing.Point(330, 57)
 $lblVidPar.AutoSize = $true
 $grp.Controls.Add($lblVidPar)
 
 $videoParBox = New-Object System.Windows.Forms.NumericUpDown
-$videoParBox.Location = New-Object System.Drawing.Point(445, 88)
+$videoParBox.Location = New-Object System.Drawing.Point(445, 53)
 $videoParBox.Size = New-Object System.Drawing.Size(55, 26)
 $videoParBox.Minimum = 1; $videoParBox.Maximum = 12; $videoParBox.Value = 2
 $grp.Controls.Add($videoParBox)
 
 $autoVideos = New-Object System.Windows.Forms.CheckBox
 $autoVideos.Text = "Auto"
-$autoVideos.Location = New-Object System.Drawing.Point(507, 90)
+$autoVideos.Location = New-Object System.Drawing.Point(507, 55)
 $autoVideos.AutoSize = $true
 $autoVideos.Checked = $true
 $grp.Controls.Add($autoVideos)
@@ -1099,11 +1099,18 @@ $chapterBox.SelectedIndex = 0
 $grp.Controls.Add($chapterBox)
 
 $captionBox = New-Object System.Windows.Forms.CheckBox
-$captionBox.Text = "Captions (subtitles in the video, plus .srt and .vtt files)"
+$captionBox.Text = "Captions (in the video, plus .srt and .vtt)"
 $captionBox.Location = New-Object System.Drawing.Point(15, 155)
 $captionBox.AutoSize = $true
 $captionBox.Checked = $true
 $grp.Controls.Add($captionBox)
+
+$markBox = New-Object System.Windows.Forms.CheckBox
+$markBox.Text = "Sensitivity markings"
+$markBox.Location = New-Object System.Drawing.Point(330, 155)
+$markBox.AutoSize = $true
+$markBox.Checked = $false                       # unticked: markings are left out of the video
+$grp.Controls.Add($markBox)
 
 function Update-VideoChoices($wantRes, $wantFps) {
     $ff = $methodBox.SelectedIndex -lt 2
@@ -1455,7 +1462,7 @@ $fileList.Add_KeyDown({ param($s, $e) if ($e.KeyCode -eq "Delete") { $removeBtn.
 $drop.Add_Click({ $browse.PerformClick() })
 
 $speed.Add_ValueChanged({ $lblSpeed.Text = "Speed: $($speed.Value)" })
-$rbVideo.Add_CheckedChanged({ $resBox.Enabled = $rbVideo.Checked; $fpsBox.Enabled = $rbVideo.Checked; $methodBox.Enabled = $rbVideo.Checked; $videoParBox.Enabled = $rbVideo.Checked -and -not $autoVideos.Checked; $autoVideos.Enabled = $rbVideo.Checked; $chapterBox.Enabled = $rbVideo.Checked; $captionBox.Enabled = $rbVideo.Checked })
+$rbVideo.Add_CheckedChanged({ $resBox.Enabled = $rbVideo.Checked; $fpsBox.Enabled = $rbVideo.Checked; $methodBox.Enabled = $rbVideo.Checked; $videoParBox.Enabled = $rbVideo.Checked -and -not $autoVideos.Checked; $autoVideos.Enabled = $rbVideo.Checked; $chapterBox.Enabled = $rbVideo.Checked; $captionBox.Enabled = $rbVideo.Checked; $markBox.Enabled = $rbVideo.Checked })
 # Show the Auto numbers straight away, and keep them up to date as settings change
 function Update-AutoValues {
     if ($autoSlides.Checked) {
@@ -1476,7 +1483,7 @@ $voiceBox.Add_TextChanged({ Update-AutoValues })
 $methodBox.Add_SelectedIndexChanged({ Update-AutoValues })
 $fpsBox.Add_SelectedIndexChanged({ Update-AutoValues })
 Update-AutoValues
-$resBox.Enabled = $rbVideo.Checked; $fpsBox.Enabled = $rbVideo.Checked; $methodBox.Enabled = $rbVideo.Checked; $videoParBox.Enabled = $rbVideo.Checked -and -not $autoVideos.Checked; $autoVideos.Enabled = $rbVideo.Checked; $chapterBox.Enabled = $rbVideo.Checked; $captionBox.Enabled = $rbVideo.Checked; $parallelBox.Enabled = -not $autoSlides.Checked
+$resBox.Enabled = $rbVideo.Checked; $fpsBox.Enabled = $rbVideo.Checked; $methodBox.Enabled = $rbVideo.Checked; $videoParBox.Enabled = $rbVideo.Checked -and -not $autoVideos.Checked; $autoVideos.Enabled = $rbVideo.Checked; $chapterBox.Enabled = $rbVideo.Checked; $captionBox.Enabled = $rbVideo.Checked; $markBox.Enabled = $rbVideo.Checked; $parallelBox.Enabled = -not $autoSlides.Checked
 
 $preview.Add_Click({
     if (-not $voiceBox.Text.Trim()) { return }
@@ -1758,6 +1765,54 @@ function Add-VideoExtras($deck, $segments) {
     $lblVideo.Text = "Video: -"
 }
 
+# ---- Sensitivity markings (Microsoft 365 labels such as OFFICIAL / UNOFFICIAL) ----
+# Recognised by Microsoft's shape names, or by short text that is just the marking.
+# Case-sensitive, so a title such as "Official guidance" is never touched.
+function Test-Marking($shp) {
+    try {
+        if ($shp.Name -match '^MSIP|ContentMarking') { return $true }
+        if ($shp.HasTextFrame -and $shp.TextFrame.HasText) {
+            $t = ($shp.TextFrame.TextRange.Text -replace '\s+', ' ').Trim()
+            if ($t.Length -le 60 -and $t -cmatch '^(Sensitivity\s*:\s*)?(UNOFFICIAL|OFFICIAL|PROTECTED|SECRET|TOP SECRET)\b') { return $true }
+        }
+    } catch {}
+    return $false
+}
+# Hide every marking on the slide masters, layouts and slides. Returns the hidden shapes
+# (to show again afterwards) and logs what was hidden. Only the video is affected:
+# the narrated PowerPoint has already been saved with its markings.
+function Hide-Markings($pres) {
+    $hidden = New-Object System.Collections.ArrayList
+    $found = [ordered]@{}
+    $places = @()
+    try {
+        foreach ($des in $pres.Designs) {
+            $places += ,@("slide master", $des.SlideMaster.Shapes)
+            foreach ($lay in $des.SlideMaster.CustomLayouts) { $places += ,@("layout '$($lay.Name)'", $lay.Shapes) }
+        }
+    } catch {}
+    foreach ($sl in $pres.Slides) { $places += ,@("slide", $sl.Shapes) }
+    foreach ($pl in $places) {
+        try {
+            foreach ($shp in $pl[1]) {
+                if ($shp.Visible -and (Test-Marking $shp)) {
+                    $shp.Visible = 0; [void]$hidden.Add($shp)
+                    $txt = ""; try { if ($shp.HasTextFrame) { $txt = ($shp.TextFrame.TextRange.Text -replace '\s+', ' ').Trim() } } catch {}
+                    $key = "'$txt' (shape '$($shp.Name)', $($pl[0])"
+                    if ($found.Contains($key)) { $found[$key]++ } else { $found[$key] = 1 }
+                }
+            }
+        } catch {}
+    }
+    if ($found.Count -eq 0) { Log "Sensitivity markings: none found." }
+    foreach ($k in $found.Keys) {
+        $n = $found[$k]
+        Log ("Left out of the video: " + $k + $(if ($k -like "*, slide" -and $n -gt 1) { "s, $n of them" }) + ")")
+    }
+    return ,$hidden
+}
+function Show-Shapes($list) { foreach ($shp in $list) { try { $shp.Visible = -1 } catch {} } }
+
 # Insert audio into one deck, save it, export the video
 function Build-Deck($ppt, $deck) {
     $r = $script:Run
@@ -1818,6 +1873,7 @@ function Build-Deck($ppt, $deck) {
             $w = [int]([Math]::Round($h * $pres.PageSetup.SlideWidth / $pres.PageSetup.SlideHeight / 2) * 2)
             Log "Exporting slide pictures ($w x $h)..."
             $r.Op = [pscustomobject]@{ Deck = $deck; What = "Exporting pictures"; N = 0; Total = $pres.Slides.Count; Start = (Get-Date) }
+            $marks = @(); if ($r.HideMarkings) { $marks = Hide-Markings $pres }
             foreach ($slide in $pres.Slides) {
                 $r.Op.N = $slide.SlideIndex
                 Pump-Audio
@@ -1827,6 +1883,7 @@ function Build-Deck($ppt, $deck) {
                 $slide.Export((Join-Path $deck.WorkDir ("slide_{0:D2}.png" -f $slide.SlideIndex)), "PNG", $w, $h)
                 foreach ($shp in $hidden) { $shp.Visible = $msoTrue }
             }
+            Show-Shapes $marks
             $vjob = [pscustomobject]@{
                 Ffmpeg = $script:Ffmpeg; Fps = $r.Fps; Codec = $r.Codec; WorkDir = $deck.WorkDir; Log = $deck.Log
                 Progress = (Join-Path $deck.WorkDir "video-progress.txt"); Out = $deck.OutMp4; Segments = $segments
@@ -1845,6 +1902,7 @@ function Build-Deck($ppt, $deck) {
             Log "Exporting video ($($r.VRes)p, $($r.Fps) fps)... audio for the next decks keeps going meanwhile."
             $r.Op = [pscustomobject]@{ Deck = $deck; What = "PowerPoint video export"; N = 0; Total = 0; Start = (Get-Date) }
             $deck.PptVideo = "Exporting"
+            $marks = @(); if ($r.HideMarkings) { $marks = Hide-Markings $pres }
             $pres.CreateVideo($deck.OutMp4, $true, $r.NoNotes, $r.VRes, $r.Fps, 85)
             $lblVideo.Text = "Video: exporting $($deck.Name)"
             do {
@@ -1852,6 +1910,7 @@ function Build-Deck($ppt, $deck) {
                 $status = $pres.CreateVideoStatus      # 1 in progress, 2 queued, 3 done, 4 failed
             } while ($status -eq 1 -or $status -eq 2)
             $lblVideo.Text = "Video: -"
+            Show-Shapes $marks
             $deck.PptVideo = $(if ($status -eq 3) { "Done" } else { "Failed" })
             if ($status -eq 3) { Log "Saved video: $($deck.OutMp4)"; if ($script:Ffmpeg -and ($r.Chapters -ne 2 -or $r.Captions)) { Add-VideoExtras $deck $segments } }
             else { $videoOk = $false; Log "Video export failed (status $status). Try 1080p, or open the narrated deck and use File > Export > Create a Video." }
@@ -1872,7 +1931,7 @@ $start.Add_Click({
     if ($fileList.Items.Count -eq 0) { [System.Windows.Forms.MessageBox]::Show("Drag one or more PowerPoint files onto the window first.", "Slide Narrator") | Out-Null; return }
     if (-not $voiceBox.Text.Trim()) { [System.Windows.Forms.MessageBox]::Show("Choose or type a voice first.", "Slide Narrator") | Out-Null; return }
 
-    $settings = [pscustomobject]@{ Voice = "$($voiceBox.Text.Trim())"; Speed = $speed.Value; Video = $rbVideo.Checked; Resolution = "$($resBox.SelectedItem)"; FrameRate = "$($fpsBox.SelectedItem)"; Parallel = [int]$parallelBox.Value; Method = $methodBox.SelectedIndex; VideoParallel = [int]$videoParBox.Value; Chapters = $chapterBox.SelectedIndex; Captions = $captionBox.Checked; AutoSlides = $autoSlides.Checked; AutoVideos = $autoVideos.Checked }
+    $settings = [pscustomobject]@{ Voice = "$($voiceBox.Text.Trim())"; Speed = $speed.Value; Video = $rbVideo.Checked; Resolution = "$($resBox.SelectedItem)"; FrameRate = "$($fpsBox.SelectedItem)"; Parallel = [int]$parallelBox.Value; Method = $methodBox.SelectedIndex; VideoParallel = [int]$videoParBox.Value; Chapters = $chapterBox.SelectedIndex; Captions = $captionBox.Checked; ShowMarkings = $markBox.Checked; AutoSlides = $autoSlides.Checked; AutoVideos = $autoVideos.Checked }
     $vres = Choice-Value $script:ResChoices "$($resBox.SelectedItem)"; if (-not $vres) { $vres = 1080 }
     $fps  = Choice-Value $script:FpsChoices "$($fpsBox.SelectedItem)"; if ($null -eq $fps) { $fps = 15 }
     $fast = $settings.Video -and ($methodBox.SelectedIndex -lt 2)
@@ -1903,6 +1962,7 @@ $start.Add_Click({
         Videos = @(); VideoParallel = $videosAtOnce; Chapters = $settings.Chapters
         Captions = [bool]($settings.Captions -and $settings.Video -and $script:Ffmpeg)
         Decks = @(); Op = $null; SpeakChars = 0.0; SpeakSecs = 0.0
+        HideMarkings = [bool]($settings.Video -and -not $settings.ShowMarkings)
     }
     $decks = @()
     foreach ($p in @($fileList.Items)) {
@@ -1932,7 +1992,7 @@ $start.Add_Click({
             throw "The voice '$($script:Run.Voice)' isn't working. Try 'Test voices'. Reason: $($script:LastSpeechError)"
         }
         $log.AppendText("Voice OK (engine: $($script:Engine)). CPU: $($script:PhysicalCores) cores / $($script:LogicalCores) threads." + [Environment]::NewLine)
-        $log.AppendText("Slides at once: $($script:Run.Parallel)$(if ($settings.AutoSlides) { ' (auto)' })   Videos at once: $($script:Run.VideoParallel)$(if ($settings.AutoVideos) { ' (auto)' })" + [Environment]::NewLine)
+        $log.AppendText("Audio at once: $($script:Run.Parallel)$(if ($settings.AutoSlides) { ' (auto)' })   Videos at once: $($script:Run.VideoParallel)$(if ($settings.AutoVideos) { ' (auto)' })" + [Environment]::NewLine)
 
         $ppt = New-Object -ComObject PowerPoint.Application
         $ppt.Visible = -1
@@ -2008,7 +2068,7 @@ $start.Add_Click({
         if ($ppt) { try { $ppt.Quit() } catch {}; try { [void][Runtime.InteropServices.Marshal]::ReleaseComObject($ppt) } catch {} }
         $script:LogToFile = $false
         foreach ($c in $controls) { $c.Enabled = $true }
-        $resBox.Enabled = $rbVideo.Checked; $fpsBox.Enabled = $rbVideo.Checked; $methodBox.Enabled = $rbVideo.Checked; $videoParBox.Enabled = $rbVideo.Checked -and -not $autoVideos.Checked; $autoVideos.Enabled = $rbVideo.Checked; $chapterBox.Enabled = $rbVideo.Checked; $captionBox.Enabled = $rbVideo.Checked; $parallelBox.Enabled = -not $autoSlides.Checked
+        $resBox.Enabled = $rbVideo.Checked; $fpsBox.Enabled = $rbVideo.Checked; $methodBox.Enabled = $rbVideo.Checked; $videoParBox.Enabled = $rbVideo.Checked -and -not $autoVideos.Checked; $autoVideos.Enabled = $rbVideo.Checked; $chapterBox.Enabled = $rbVideo.Checked; $captionBox.Enabled = $rbVideo.Checked; $markBox.Enabled = $rbVideo.Checked; $parallelBox.Enabled = -not $autoSlides.Checked
         $cancel.Enabled = $false
         $form.AllowDrop = $true; $drop.AllowDrop = $true
         $form.Text = "Slide Narrator"

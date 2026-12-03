@@ -2,8 +2,6 @@
 
 Turn PowerPoint speaker notes into natural-voice narration and export as video. Windows, drag and drop, batch-friendly.
 
-Just double-click the Slide-Narrator.bat and it will launch the app.
-
 Slide Narrator reads the speaker notes on every slide, voices them with a natural-sounding text-to-speech voice, inserts the audio into each slide (set to play and advance automatically), and can export the result as an MP4. Your original PowerPoint is never changed.
 
 It's built for speed: one slide is voiced per CPU thread, and several videos can be built in parallel. The videos are up to 4K resolution with tiny file sizes. Each slide is stored as a single frame for as long as its narration runs.
@@ -81,10 +79,10 @@ Slide-Narrator\
 | Video method | `Fast - ffmpeg H.264` | Fast, and plays everywhere |
 | Resolution | `4K / 2160p` | Sharpest result. With VFR, 4K costs very little extra time or file size. |
 | Frame rate | `1 per slide (VFR)` | Smallest files and quickest builds |
-| Slides at once | **The number of threads your CPU has**, as long as you have about **150 MB of free RAM per thread** (for example, 32 threads needs about 4.8 GB free) | Native voices run on your CPU, one slide per thread |
+| Audio at once | **The number of threads your CPU has**, as long as you have about **150 MB of free RAM per thread** (for example, 32 threads needs about 4.8 GB free) | Native voices run on your CPU, one slide per thread |
 | Videos at once | **The number of PowerPoint files**, up to about **5–8** | Each VFR video is light, so several build side by side. 5 at once has been tested and works well. |
 
-If you have less free RAM, lower **Slides at once** until it fits: free RAM in MB ÷ 150. **Online** voices are limited by Microsoft, not your CPU, so keep them at about 4 slides at once.
+If you have less free RAM, lower **Audio at once** until it fits: free RAM in MB ÷ 150. **Online** voices are limited by Microsoft, not your CPU, so keep them at about 4 slides at once.
 
 To find your thread count, check the line `CPU: X cores / Y threads` in the app's log when it opens, or look in **Task Manager → Performance → CPU → Logical processors**.
 
@@ -107,12 +105,13 @@ Everything is saved next to each original deck:
 
 | Setting | Choices | Notes |
 |---|---|---|
-| Slides at once | 1–32, or Auto | How many slides are voiced in parallel. Native voices: up to one per CPU thread (about 150 MB of RAM each). Online voices: about 4. |
+| Audio at once | 1–32, or Auto | How many slides are voiced in parallel. Native voices: up to one per CPU thread (about 150 MB of RAM each). Online voices: about 4. |
 | Video method | Fast - ffmpeg H.264 · Fast - ffmpeg H.265 · PowerPoint | H.264 plays everywhere. H.265 files are smaller, but some browsers can't play them. PowerPoint is the only method that keeps animations, but it's slow and does one video at a time. |
 | Resolution | 720p · 1080p · 1440p (ffmpeg only) · 4K | 4K is the default |
 | Frame rate | 1 per slide (VFR, ffmpeg only) · 5–60 fps | VFR gives the smallest files and is quickest to build. Every frame is a keyframe. |
 | Videos at once | 1–12, or Auto | Parallel ffmpeg video builds. VFR: up to the number of decks (5–8 works well). Fixed frame rates: 1–2. |
 | Chapters | By section (or by slide) · By slide · None | YouTube shows chapters only if there are at least 3, each 10 seconds or longer. |
+| Sensitivity markings | Unticked (default) or ticked | Unticked: Microsoft 365 sensitivity markings such as OFFICIAL or UNOFFICIAL are left out of the video. Ticked: they're shown. Either way, the deck and narrated PowerPoint keep their markings, and the log lists what was left out. Check your organisation's policy before sharing an unmarked video. |
 | Captions | On or off | On by default. Captions are switched off when the video starts; viewers turn them on with the player's CC button. Needs ffmpeg. |
 
 ## Writing speaker notes for narration
@@ -174,7 +173,7 @@ spoken script:
 |---|---|
 | A voice fails with `Class not registered` | Run the adapter's `Installer.exe` as administrator and reinstall both the 32-bit and 64-bit versions. |
 | The app closes as soon as it opens | Read the error in the console window behind it. |
-| Online voices fail part-way through | Lower **Slides at once** to 2 or 3. |
+| Online voices fail part-way through | Lower **Audio at once** to 2 or 3. |
 | An H.265 video won't play in a browser | Rebuild it with **Fast - ffmpeg H.264**. |
 | A VFR video stutters in a player | Change the frame rate to 5 or 10 fps. |
 | You need animations in the video | Use the **PowerPoint** video method. |
